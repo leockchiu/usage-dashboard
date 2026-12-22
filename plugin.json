@@ -1,0 +1,28 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "usage-dashboard",
+  "displayName": "Usage Dashboard",
+  "description": "Monitor Antigravity model quotas, reset countdowns, burn-rate forecasts, and historical usage trends directly from the Plugins menu.",
+  "version": "1.0.0",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "開啟用量儀表板查看目前配額與歷史趨勢",
+    "重新整理 Antigravity 模型配額並估算剩餘可用時間",
+    "檢查用量儀表板的本機 agy CLI 與資料紀錄狀態"
+  ],
+  "author": {
+    "name": "leockchiu",
+    "url": "https://github.com/leockchiu"
+  },
+  "homepage": "https://github.com/leockchiu/usage-dashboard",
+  "repository": "https://github.com/leockchiu/usage-dashboard",
+  "license": "MIT",
+  "keywords": [
+    "usage",
+    "quota",
+    "dashboard",
+    "history",
+    "analytics",
+    "mcp-app"
+  ]
+}

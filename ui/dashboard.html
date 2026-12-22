@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antigravity 用量儀表板</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: var(--color-background-primary, #f8fafc);
+      --surface: var(--color-background-secondary, #ffffff);
+      --surface-alt: var(--color-background-tertiary, #f1f5f9);
+      --text: var(--color-text-primary, #0f172a);
+      --muted: var(--color-text-secondary, #475569);
+      --subtle: var(--color-text-tertiary, #64748b);
+      --border: var(--color-border-primary, #e2e8f0);
+      --border-strong: var(--color-border-secondary, #cbd5e1);
+      --accent: var(--color-accent-primary, #2563eb);
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --ok: #10b981;
+      --ok-soft: rgba(16, 185, 129, 0.14);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.15);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --c1: #2563eb;
+      --c2: #0ea5e9;
+      --c3: #8b5cf6;
+      --c4: #ec4899;
+      --c5: #10b981;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --font: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif);
+      --mono: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: var(--color-background-primary, #0b1120);
+        --surface: var(--color-background-secondary, #111827);
+        --surface-alt: var(--color-background-tertiary, #1e293b);
+        --text: var(--color-text-primary, #f1f5f9);
+        --muted: var(--color-text-secondary, #94a3b8);
+        --subtle: var(--color-text-tertiary, #64748b);
+        --border: var(--color-border-primary, #1f2937);
+        --border-strong: var(--color-border-secondary, #334155);
+        --accent: var(--color-accent-primary, #3b82f6);
+        --accent-soft: rgba(59, 130, 246, 0.18);
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: var(--color-background-primary, #0b1120);
+      --surface: var(--color-background-secondary, #111827);
+      --surface-alt: var(--color-background-tertiary, #1e293b);
+      --text: var(--color-text-primary, #f1f5f9);
+      --muted: var(--color-text-secondary, #94a3b8);
+      --subtle: var(--color-text-tertiary, #64748b);
+      --border: var(--color-border-primary, #1f2937);
+      --border-strong: var(--color-border-secondary, #334155);
+      --accent: var(--color-accent-primary, #3b82f6);
+      --accent-soft: rgba(59, 130, 246, 0.18);
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: #fff;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+    .dot.warn { background: var(--warn); }
+    .dot.danger { background: var(--danger); }
+    .dot.spin { background: var(--accent); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .segmented button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-alt); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn.primary:hover:not(:disabled) { filter: brightness(1.06); background: var(--accent); }
+    .btn.active-toggle {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    /* Banners */
+    .banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .banner.warn { background: var(--warn-soft); border-color: rgba(245, 158, 11, 0.35); }
+    .banner.danger { background: var(--danger-soft); border-color: rgba(239, 68, 68, 0.35); }
+    .banner.info { background: var(--accent-soft); border-color: rgba(37, 99, 235, 0.3); }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--subtle);
+      margin-top: 2px;
+    }
+
+    /* Cards & Grids */
+    .bucket-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .card-subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .pill.safe { background: var(--ok-soft); color: var(--ok); }
+    .pill.tight { background: var(--warn-soft); color: var(--warn); }
+    .pill.at_risk, .pill.exhausted { background: var(--danger-soft); color: var(--danger); }
+    .pill.idle, .pill.disabled { background: var(--surface-alt); color: var(--muted); }
+
+    .meter-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .meter-big {
+      font-size: 28px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+    }
+    .meter-meta {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    .progress-track {
+      height: 8px;
+      background: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+    .bucket-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+    .bucket-stats strong {
+      color: var(--text);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Chart Container */
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+      user-select: none;
+    }
+    .legend-item.muted { opacity: 0.4; text-decoration: line-through; }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      overflow-x: auto;
+    }
+    .chart-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+    }
+    .tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 12px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+      min-width: 175px;
+      z-index: 20;
+      opacity: 0;
+      transition: opacity 0.12s;
+    }
+    .tooltip.visible { opacity: 1; }
+    .tooltip-time {
+      font-weight: 700;
+      margin-bottom: 4px;
+      font-variant-numeric: tabular-nums;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 3px;
+    }
+    .tooltip-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Two-column breakdowns */
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .bar-item-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 3px;
+      gap: 8px;
+    }
+    .bar-item-name {
+      font-family: var(--mono);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .bar-item-val {
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .mini-track {
+      height: 6px;
+      background: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .mini-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    code {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: var(--surface-alt);
+      padding: 2px 5px;
+      border-radius: 5px;
+    }
+    pre {
+      margin: 8px 0 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    /* Empty state & Modal */
+    .empty {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+    }
+    .empty h3 { margin: 0 0 6px; color: var(--text); font-size: 15px; }
+    .empty p { margin: 0 auto 14px; max-width: 480px; font-size: 13px; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      max-width: 680px;
+      width: 100%;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+    }
+    .export-area {
+      width: 100%;
+      min-height: 220px;
+      font-family: var(--mono);
+      font-size: 12px;
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      resize: vertical;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app" id="app-root">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="12" width="4" height="8" rx="1" fill="currentColor" opacity="0.85"/>
+            <rect x="10" y="8" width="4" height="12" rx="1" fill="currentColor"/>
+            <rect x="17" y="4" width="4" height="16" rx="1" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Antigravity 用量儀表板</h1>
+          <div class="brand-sub">
+            <span id="status-dot" class="dot"></span>
+            <span id="status-text">連線初始化中…</span>
+            <span id="updated-text"></span>
+          </div>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="segmented" role="group" aria-label="時間範圍">
+          <button type="button" data-range="5h">5h</button>
+          <button type="button" data-range="24h" class="active">24h</button>
+          <button type="button" data-range="7d">7d</button>
+          <button type="button" data-range="30d">30d</button>
+          <button type="button" data-range="all">全部</button>
+        </div>
+        <button type="button" class="btn primary" id="btn-refresh">立即更新</button>
+        <button type="button" class="btn" id="btn-autorefresh" title="每 5 分鐘自動重新整理">自動 5m</button>
+        <button type="button" class="btn" id="btn-demo" title="切換範例資料預覽">範例預覽</button>
+        <button type="button" class="btn" id="btn-export">匯出</button>
+      </div>
+    </header>
+
+    <div id="banner-slot"></div>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="quotas">配額與歷史趨勢</button>
+      <button type="button" class="tab-btn" data-tab="activity">活動與模型統計</button>
+      <button type="button" class="tab-btn" data-tab="diagnostics">環境診斷與排程</button>
+    </nav>
+
+    <!-- Tab 1: Quotas & History -->
+    <section id="tab-quotas" class="tab-panel" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="kpi-grid" id="kpi-strip"></div>
+      <div id="buckets-container"></div>
+      <div class="card">
+        <div class="chart-header">
+          <div>
+            <h2 class="card-title">配額歷史消耗曲線</h2>
+            <div class="card-subtitle">實線為歷史剩餘配額（%），虛線垂線為配額重設邊界，點線為依目前速率推估之走向</div>
+          </div>
+          <div class="legend" id="quota-legend"></div>
+        </div>
+        <div class="chart-wrap" id="quota-chart-wrap">
+          <div class="tooltip" id="quota-tooltip"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Activity -->
+    <section id="tab-activity" class="tab-panel hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="kpi-grid" id="activity-kpis"></div>
+      <div class="card">
+        <div class="chart-header">
+          <div>
+            <h2 class="card-title">本機模型呼叫與工具活動趨勢</h2>
+            <div class="card-subtitle">由外掛生命週期 Hook（PostInvocation / PostToolUse）自動累計，僅記錄次數與模型名稱</div>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background:var(--c1)"></span>模型呼叫</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--c2)"></span>工具呼叫</span>
+          </div>
+        </div>
+        <div class="chart-wrap" id="activity-chart-wrap">
+          <div class="tooltip" id="activity-tooltip"></div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">模型使用分佈</h3>
+              <div class="card-subtitle">依模型呼叫次數排序</div>
+            </div>
+          </div>
+          <div class="bar-list" id="models-breakdown"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">最常使用工具</h3>
+              <div class="card-subtitle">依工具呼叫次數排序</div>
+            </div>
+          </div>
+          <div class="bar-list" id="tools-breakdown"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">近期對話活動</h3>
+            <div class="card-subtitle">僅保存雜湊後之短對話識別碼（不儲存任何提示詞或檔案內容）</div>
+          </div>
+        </div>
+        <div class="table-wrap" id="sessions-table"></div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Diagnostics -->
+    <section id="tab-diagnostics" class="tab-panel hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">本機環境檢查</h2>
+            <div class="card-subtitle">確認 agy CLI 版本、配額查詢能力與資料儲存狀態</div>
+          </div>
+          <button type="button" class="btn" id="btn-run-diag">重新檢測</button>
+        </div>
+        <div id="diag-content" class="table-wrap"></div>
+      </div>
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom:6px;">啟用每 10 分鐘背景自動取樣（建立完整歷史曲線）</h3>
+        <div class="card-subtitle" style="margin-bottom:8px;">
+          本外掛已內建 <code>sidecars/quota-sampler/sidecar.json</code>。在 <code>~/.gemini/config/config.json</code> 加入以下設定後重啟 Antigravity App，即可在未開啟儀表板時自動記錄每 10 分鐘的配額快照：
+        </div>
+        <pre>{
+  "sidecars": {
+    "usage-dashboard/quota-sampler": {
+      "enabled": true
+    }
+  }
+}</pre>
+      </div>
+    </section>
+  </div>
+
+  <!-- Export Modal -->
+  <div class="modal-backdrop" id="export-modal" role="dialog" aria-modal="true" aria-label="匯出紀錄">
+    <div class="modal">
+      <div class="modal-head">
+        <strong id="export-title">匯出用量歷史</strong>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn" id="btn-export-csv">CSV</button>
+          <button type="button" class="btn" id="btn-export-json">JSON</button>
+          <button type="button" class="btn primary" id="btn-copy-export">複製內容</button>
+          <button type="button" class="btn" id="btn-close-export">關閉</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <textarea class="export-area" id="export-textarea" readonly></textarea>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const SERIES_COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)"];
+      const SERIES_HEX = ["#2563eb", "#0ea5e9", "#8b5cf6", "#ec4899", "#10b981"];
+
+      const state = {
+        connectedToHost: false,
+        demoMode: false,
+        range: "24h",
+        tab: "quotas",
+        loading: false,
+        autoRefresh: false,
+        autoRefreshTimer: null,
+        countdownTimer: null,
+        hiddenSeries: new Set(),
+        snapshot: null,
+        diagnostics: null,
+        exportFormat: "csv",
+      };
+
+      // ============================================================
+      // 1. MCP Apps (io.modelcontextprotocol/ui) JSON-RPC 2.0 Bridge
+      // ============================================================
+      let nextRpcId = 1;
+      const pendingRpc = new Map();
+
+      function postToHost(payload) {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(payload, "*");
+        }
+      }
+
+      function rpcRequest(method, params, timeoutMs = 30000) {
+        return new Promise((resolve, reject) => {
+          const id = nextRpcId++;
+          const timer = setTimeout(() => {
+            pendingRpc.delete(id);
+            reject(new Error(`RPC timeout: ${method}`));
+          }, timeoutMs);
+          pendingRpc.set(id, { resolve, reject, timer });
+          postToHost({ jsonrpc: "2.0", id, method, params });
+        });
+      }
+
+      function rpcNotify(method, params) {
+        postToHost({ jsonrpc: "2.0", method, params: params || {} });
+      }
+
+      function applyHostContext(ctx) {
+        if (!ctx || typeof ctx !== "object") return;
+        if (ctx.theme === "dark" || ctx.theme === "light") {
+          document.documentElement.setAttribute("data-theme", ctx.theme);
+        }
+        const vars = ctx.styles && ctx.styles.variables;
+        if (vars && typeof vars === "object") {
+          for (const [key, val] of Object.entries(vars)) {
+            if (typeof key === "string" && key.startsWith("--") && typeof val === "string") {
+              document.documentElement.style.setProperty(key, val);
+            }
+          }
+        }
+      }
+
+      function extractToolPayload(result) {
+        if (!result || typeof result !== "object") return null;
+        if (result.structuredContent && typeof result.structuredContent === "object") {
+          return result.structuredContent;
+        }
+        const textBlock = Array.isArray(result.content)
+          ? result.content.find((c) => c && c.type === "text" && typeof c.text === "string")
+          : null;
+        if (textBlock) {
+          try {
+            return JSON.parse(textBlock.text);
+          } catch {
+            return null;
+          }
+        }
+        return null;
+      }
+
+      let gotInitialToolResult = false;
+
+      window.addEventListener("message", (event) => {
+        const msg = event.data;
+        if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") return;
+
+        // Response to our request
+        if (msg.id !== undefined && pendingRpc.has(msg.id)) {
+          const entry = pendingRpc.get(msg.id);
+          pendingRpc.delete(msg.id);
+          clearTimeout(entry.timer);
+          if (msg.error) entry.reject(new Error(msg.error.message || "RPC error"));
+          else entry.resolve(msg.result);
+          return;
+        }
+
+        // Notifications from Host
+        if (msg.method === "ui/notifications/host-context-changed") {
+          applyHostContext(msg.params);
+          renderAll();
+        } else if (msg.method === "ui/notifications/tool-input") {
+          const r = msg.params?.arguments?.range || msg.params?.range;
+          if (["5h", "24h", "7d", "30d", "all"].includes(r)) {
+            state.range = r;
+            syncRangeButtons();
+          }
+        } else if (msg.method === "ui/notifications/tool-result") {
+          gotInitialToolResult = true;
+          const data = extractToolPayload(msg.params);
+          if (data && Array.isArray(data.buckets)) {
+            state.demoMode = false;
+            state.snapshot = data;
+            if (data.range) {
+              state.range = data.range;
+              syncRangeButtons();
+            }
+            renderAll();
+            // Auto-refresh in background if cache is empty or older than 5 min
+            if (!data.hasQuotaData || (data.sampleAgeSeconds !== null && data.sampleAgeSeconds > 300)) {
+              triggerRefresh(false);
+            }
+          } else if (state.connectedToHost) {
+            // Host omitted structuredContent: fetch directly via app-only tool
+            loadHistory(state.range);
+          }
+        }
+      });
+
+      async function initMcpBridge() {
+        if (window.parent === window) {
+          // Opened standalone in a regular browser
+          state.connectedToHost = false;
+          state.demoMode = true;
+          state.snapshot = generateDemoSnapshot(state.range);
+          setStatus("warn", "獨立瀏覽器預覽模式（範例資料）");
+          renderAll();
+          return;
+        }
+
+        try {
+          const initRes = await rpcRequest(
+            "ui/initialize",
+            {
+              protocolVersion: "2026-01-26",
+              appInfo: { name: "usage-dashboard", version: "1.0.0" },
+              appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] },
+            },
+            3000,
+          );
+          state.connectedToHost = true;
+          applyHostContext(initRes?.hostContext);
+          rpcNotify("ui/notifications/initialized", {});
+          setStatus("ok", "已連線至本機 MCP 伺服器");
+
+          // Report content size for inline hosts
+          setupAutoResize();
+
+          // Fallback fetch if host didn't push initial tool-result within 500ms
+          setTimeout(() => {
+            if (!gotInitialToolResult && !state.snapshot) {
+              loadHistory(state.range).then(() => {
+                if (
+                  state.snapshot &&
+                  (!state.snapshot.hasQuotaData ||
+                    (state.snapshot.sampleAgeSeconds !== null && state.snapshot.sampleAgeSeconds > 300))
+                ) {
+                  triggerRefresh(false);
+                }
+              });
+            }
+          }, 500);
+        } catch {
+          state.connectedToHost = false;
+          state.demoMode = true;
+          state.snapshot = generateDemoSnapshot(state.range);
+          setStatus("warn", "未偵測到 MCP 宿主，已切換為範例預覽模式");
+          renderAll();
+        }
+      }
+
+      function setupAutoResize() {
+        if (typeof ResizeObserver === "undefined") return;
+        let lastH = 0;
+        const ro = new ResizeObserver(() => {
+          const h = Math.ceil(document.documentElement.scrollHeight);
+          if (Math.abs(h - lastH) >= 4) {
+            lastH = h;
+            rpcNotify("ui/notifications/size-changed", {
+              height: h,
+              width: Math.ceil(document.documentElement.scrollWidth),
+            });
+          }
+        });
+        ro.observe(document.body);
+      }
+
+      // ============================================================
+      // 2. Server Tool Calls
+      // ============================================================
+      async function callTool(name, args) {
+        if (!state.connectedToHost) return null;
+        const res = await rpcRequest("tools/call", { name, arguments: args || {} }, 30000);
+        return extractToolPayload(res);
+      }
+
+      async function loadHistory(range) {
+        state.range = range;
+        syncRangeButtons();
+        if (state.demoMode || !state.connectedToHost) {
+          state.snapshot = generateDemoSnapshot(range);
+          renderAll();
+          return;
+        }
+        try {
+          const data = await callTool("get_usage_history", { range });
+          if (data) {
+            state.snapshot = data;
+            renderAll();
+          }
+        } catch (err) {
+          setStatus("danger", `讀取歷史失敗：${err.message}`);
+        }
+      }
+
+      async function triggerRefresh(force = true) {
+        if (state.loading) return;
+        if (state.demoMode || !state.connectedToHost) {
+          state.snapshot = generateDemoSnapshot(state.range);
+          setStatus("warn", "已重新產生範例資料");
+          renderAll();
+          return;
+        }
+        state.loading = true;
+        updateRefreshButton();
+        setStatus("spin", "正在查詢 agy usage --json…");
+        try {
+          const data = await callTool("refresh_quota", { force, range: state.range });
+          if (data) {
+            state.snapshot = data;
+            const meta = data.refreshMeta || {};
+            if (meta.error) {
+              setStatus("warn", meta.throttled ? `冷卻中（${meta.retryAfterSec}s）` : "查詢回傳提示");
+            } else if (meta.throttled) {
+              setStatus("ok", `使用近期快取（${meta.retryAfterSec}s 後可自動重查）`);
+            } else {
+              setStatus("ok", "配額已更新");
+            }
+          }
+        } catch (err) {
+          setStatus("danger", `更新失敗：${err.message}`);
+        } finally {
+          state.loading = false;
+          updateRefreshButton();
+          renderAll();
+        }
+      }
+
+      async function loadDiagnostics() {
+        if (state.demoMode || !state.connectedToHost) {
+          state.diagnostics = {
+            platform: "preview",
+            nodeVersion: "v22.x",
+            agyFound: false,
+            agyVersion: null,
+            agySupportsDirectUsage: false,
+            dataDirWritable: false,
+            quotaSamplesCount: 0,
+            activityEventsCount: 0,
+            lastProbeError: "目前為範例預覽模式（非本機 MCP 連線）。",
+            checkedAt: new Date().toISOString(),
+          };
+          renderDiagnostics();
+          return;
+        }
+        try {
+          const diag = await callTool("run_diagnostics", {});
+          if (diag) {
+            state.diagnostics = diag;
+            renderDiagnostics();
+          }
+        } catch (err) {
+          document.getElementById("diag-content").innerHTML =
+            `<div class="banner danger">診斷失敗：${esc(err.message)}</div>`;
+        }
+      }
+
+      // ============================================================
+      // 3. Synthetic Demo Data Generator (for preview / zero-data exploration)
+      // ============================================================
+      function generateDemoSnapshot(range) {
+        const now = Date.now();
+        const spanMap = { "5h": 5 * 3600e3, "24h": 24 * 3600e3, "7d": 7 * 86400e3, "30d": 30 * 86400e3, all: 30 * 86400e3 };
+        const span = spanMap[range] || 24 * 3600e3;
+        const pointsCount = range === "5h" ? 30 : range === "24h" ? 48 : 64;
+        const step = span / pointsCount;
+
+        function makeSeries(startPct, endPct, resetEveryMs, wobble) {
+          const pts = [];
+          const resets = [];
+          let val = startPct;
+          const lastResetBlock = Math.floor((now - span) / resetEveryMs);
+          let prevBlock = lastResetBlock;
+          for (let i = 0; i <= pointsCount; i++) {
+            const ms = Math.round(now - span + i * step);
+            const block = Math.floor(ms / resetEveryMs);
+            if (block > prevBlock) {
+              val = 100;
+              resets.push(ms);
+              prevBlock = block;
+            }
+            const progress = i / pointsCount;
+            const target = i === pointsCount ? endPct : Math.max(4, Math.min(100, val - wobble * (0.4 + Math.sin(i * 0.9) * 0.35 + (i % 4 === 0 ? 0.45 : 0))));
+            val = i === pointsCount ? endPct : target;
+            pts.push({ ts: new Date(ms).toISOString(), ms, pct: Number(val.toFixed(1)), amt: null, resetTime: null });
+          }
+          // Smoothly ensure last segment ends near endPct
+          if (pts.length > 3) {
+            pts[pts.length - 1].pct = endPct;
+            pts[pts.length - 2].pct = Math.min(100, Number((endPct + 3.2).toFixed(1)));
+            pts[pts.length - 3].pct = Math.min(100, Number((endPct + 6.8).toFixed(1)));
+          }
+          return { pts, resets };
+        }
+
+        const g5 = makeSeries(96, 62.4, 5 * 3600e3, 3.8);
+        const gw = makeSeries(92, 48.0, 7 * 86400e3, 0.9);
+        const c5 = makeSeries(100, 84.5, 5 * 3600e3, 1.8);
+        const cw = makeSeries(98, 79.2, 7 * 86400e3, 0.5);
+
+        const buckets = [
+          {
+            id: "gemini-models-5h",
+            group: "Gemini Models",
+            window: "5h",
+            windowLabel: "5 小時上限",
+            remainingFraction: 0.624,
+            remainingPercent: 62.4,
+            remainingAmount: null,
+            unit: "%",
+            resetTime: new Date(now + 2.35 * 3600e3).toISOString(),
+            disabled: false,
+            status: "ok",
+            burnRatePctPerHour: 14.8,
+            projectedExhaustionAt: new Date(now + 4.2 * 3600e3).toISOString(),
+            projectedRemainingPctAtReset: 27.6,
+            prognosis: "safe",
+            prognosisLabel: "可支撐至重設",
+            resetBoundaries: g5.resets,
+            series: g5.pts,
+          },
+          {
+            id: "gemini-models-weekly",
+            group: "Gemini Models",
+            window: "weekly",
+            windowLabel: "每週上限",
+            remainingFraction: 0.48,
+            remainingPercent: 48.0,
+            remainingAmount: null,
+            unit: "%",
+            resetTime: new Date(now + 86 * 3600e3).toISOString(),
+            disabled: false,
+            status: "ok",
+            burnRatePctPerHour: 0.72,
+            projectedExhaustionAt: new Date(now + 66.6 * 3600e3).toISOString(),
+            projectedRemainingPctAtReset: 0,
+            prognosis: "at_risk",
+            prognosisLabel: "恐於重設前耗盡",
+            resetBoundaries: gw.resets,
+            series: gw.pts,
+          },
+          {
+            id: "claude-gpt-models-5h",
+            group: "Claude & GPT Models",
+            window: "5h",
+            windowLabel: "5 小時上限",
+            remainingFraction: 0.845,
+            remainingPercent: 84.5,
+            remainingAmount: null,
+            unit: "%",
+            resetTime: new Date(now + 3.8 * 3600e3).toISOString(),
+            disabled: false,
+            status: "ok",
+            burnRatePctPerHour: 6.2,
+            projectedExhaustionAt: new Date(now + 13.6 * 3600e3).toISOString(),
+            projectedRemainingPctAtReset: 60.9,
+            prognosis: "safe",
+            prognosisLabel: "可支撐至重設",
+            resetBoundaries: c5.resets,
+            series: c5.pts,
+          },
+          {
+            id: "claude-gpt-models-weekly",
+            group: "Claude & GPT Models",
+            window: "weekly",
+            windowLabel: "每週上限",
+            remainingFraction: 0.792,
+            remainingPercent: 79.2,
+            remainingAmount: null,
+            unit: "%",
+            resetTime: new Date(now + 118 * 3600e3).toISOString(),
+            disabled: false,
+            status: "ok",
+            burnRatePctPerHour: 0.31,
+            projectedExhaustionAt: new Date(now + 255 * 3600e3).toISOString(),
+            projectedRemainingPctAtReset: 42.6,
+            prognosis: "safe",
+            prognosisLabel: "可支撐至重設",
+            resetBoundaries: cw.resets,
+            series: cw.pts,
+          },
+        ];
+
+        const tlCount = range === "5h" ? 10 : range === "24h" ? 24 : 14;
+        const tlWidth = span / tlCount;
+        const timeline = Array.from({ length: tlCount }, (_, i) => ({
+          startMs: Math.round(now - span + i * tlWidth),
+          endMs: Math.round(now - span + (i + 1) * tlWidth),
+          invocations: Math.max(0, Math.round(4 + Math.sin(i * 0.75) * 4 + (i % 3 === 0 ? 5 : 1))),
+          toolCalls: Math.max(0, Math.round(8 + Math.cos(i * 0.65) * 6 + (i % 2 === 0 ? 7 : 2))),
+        }));
+
+        return {
+          generatedAt: new Date(now).toISOString(),
+          range,
+          hasQuotaData: true,
+          totalStoredSamples: 342,
+          latestSampleAt: new Date(now - 45_000).toISOString(),
+          sampleAgeSeconds: 45,
+          cliVersion: "1.5.29",
+          planNote: "範例模式資料（模擬 Google AI Pro 雙配額群組）",
+          lastProbeError: null,
+          buckets,
+          activity: {
+            totalEvents: 418,
+            sessionsCount: 14,
+            invocations: 132,
+            toolCalls: 274,
+            toolErrors: 6,
+            topModels: [
+              { name: "gemini-4-neon-high", count: 54 },
+              { name: "gemini-4-hydrogen-medium", count: 41 },
+              { name: "gemini-pro-orchestrator", count: 23 },
+              { name: "claude-sonnet-5-5-medium", count: 14 },
+            ],
+            topTools: [
+              { name: "read_file", count: 96 },
+              { name: "run_command", count: 68 },
+              { name: "edit_file", count: 51 },
+              { name: "search_web", count: 32 },
+              { name: "write_file", count: 27 },
+            ],
+            timeline,
+            recentSessions: [
+              { conv: "a8f19c02d4", model: "gemini-4-neon-high", invocations: 26, toolCalls: 58, errors: 1, lastAt: new Date(now - 8 * 60e3).toISOString() },
+              { conv: "3b2e7110f9", model: "gemini-pro-orchestrator", invocations: 19, toolCalls: 43, errors: 0, lastAt: new Date(now - 52 * 60e3).toISOString() },
+              { conv: "91cd44a70b", model: "claude-sonnet-5-5-medium", invocations: 14, toolCalls: 31, errors: 2, lastAt: new Date(now - 3.2 * 3600e3).toISOString() },
+              { conv: "6e04f29bc1", model: "gemini-4-hydrogen-medium", invocations: 11, toolCalls: 24, errors: 0, lastAt: new Date(now - 6.5 * 3600e3).toISOString() },
+            ],
+          },
+        };
+      }
+
+      // ============================================================
+      // 4. Formatting Helpers
+      // ============================================================
+      function esc(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function formatCountdown(iso) {
+        if (!iso) return "尚未開始倒數";
+        const diff = Date.parse(iso) - Date.now();
+        if (Number.isNaN(diff)) return "—";
+        if (diff <= 0) return "即將重設";
+        const totalMin = Math.floor(diff / 60000);
+        const days = Math.floor(totalMin / 1440);
+        const hrs = Math.floor((totalMin % 1440) / 60);
+        const mins = totalMin % 60;
+        if (days > 0) return `${days}天 ${hrs}小時`;
+        if (hrs > 0) return `${hrs}小時 ${mins}分`;
+        return `${Math.max(1, mins)}分鐘`;
+      }
+
+      function formatLocalTime(iso, includeDate = true) {
+        if (!iso) return "—";
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return "—";
+        const pad = (n) => String(n).padStart(2, "0");
+        const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        if (!includeDate) return hm;
+        return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${hm}`;
+      }
+
+      function formatRelativeAge(iso) {
+        if (!iso) return "尚無紀錄";
+        const sec = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
+        if (sec < 60) return `${sec} 秒前`;
+        if (sec < 3600) return `${Math.floor(sec / 60)} 分鐘前`;
+        if (sec < 86400) return `${Math.floor(sec / 3600)} 小時前`;
+        return `${Math.floor(sec / 86400)} 天前`;
+      }
+
+      function progressColor(b) {
+        if (b.disabled) return "var(--subtle)";
+        if (b.prognosis === "exhausted" || b.prognosis === "at_risk" || (b.remainingPercent !== null && b.remainingPercent <= 15)) {
+          return "var(--danger)";
+        }
+        if (b.prognosis === "tight" || (b.remainingPercent !== null && b.remainingPercent <= 35)) {
+          return "var(--warn)";
+        }
+        return "var(--ok)";
+      }
+
+      function setStatus(kind, text) {
+        const dot = document.getElementById("status-dot");
+        dot.className = "dot" + (kind && kind !== "ok" ? ` ${kind}` : "");
+        document.getElementById("status-text").textContent = text;
+      }
+
+      function updateRefreshButton() {
+        const btn = document.getElementById("btn-refresh");
+        btn.disabled = state.loading;
+        btn.textContent = state.loading ? "查詢中…" : "立即更新";
+      }
+
+      function syncRangeButtons() {
+        document.querySelectorAll("[data-range]").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.range === state.range);
+        });
+      }
+
+      // ============================================================
+      // 5. Render Functions
+      // ============================================================
+      function renderAll() {
+        const snap = state.snapshot;
+        document.getElementById("btn-demo").classList.toggle("active-toggle", state.demoMode);
+        document.getElementById("btn-autorefresh").classList.toggle("active-toggle", state.autoRefresh);
+
+        const updatedEl = document.getElementById("updated-text");
+        if (snap?.latestSampleAt) {
+          updatedEl.textContent = `· 上次快照 ${formatRelativeAge(snap.latestSampleAt)}${snap.cliVersion ? ` · agy v${snap.cliVersion}` : ""}`;
+        } else {
+          updatedEl.textContent = "";
+        }
+
+        renderBanner(snap);
+        renderKpis(snap);
+        renderBuckets(snap);
+        renderQuotaChart(snap);
+        renderActivity(snap);
+        if (state.tab === "diagnostics" && state.diagnostics) {
+          renderDiagnostics();
+        }
+      }
+
+      function renderBanner(snap) {
+        const slot = document.getElementById("banner-slot");
+        const items = [];
+        if (state.demoMode) {
+          items.push(`
+            <div class="banner info">
+              <span><strong>範例預覽模式</strong>：目前顯示模擬資料以方便檢視介面與圖表功能，不會寫入您的本機歷史紀錄。</span>
+              ${state.connectedToHost ? `<button type="button" class="btn" id="btn-exit-demo">切回真實資料</button>` : ""}
+            </div>
+          `);
+        }
+        if (!state.demoMode && snap?.lastProbeError) {
+          items.push(`
+            <div class="banner warn">
+              <span><strong>配額查詢提示：</strong>${esc(snap.lastProbeError)}</span>
+              <button type="button" class="btn" id="btn-goto-diag">查看診斷</button>
+            </div>
+          `);
+        }
+        if (!state.demoMode && snap?.planNote) {
+          items.push(`<div class="banner info"><span>${esc(snap.planNote)}</span></div>`);
+        }
+        slot.innerHTML = items.join("");
+        const exitBtn = document.getElementById("btn-exit-demo");
+        if (exitBtn) exitBtn.onclick = () => { state.demoMode = false; loadHistory(state.range); };
+        const diagBtn = document.getElementById("btn-goto-diag");
+        if (diagBtn) diagBtn.onclick = () => switchTab("diagnostics");
+      }
+
+      function renderKpis(snap) {
+        const el = document.getElementById("kpi-strip");
+        if (!snap) {
+          el.innerHTML = "";
+          return;
+        }
+        const activePctBuckets = (snap.buckets || []).filter((b) => !b.disabled && b.remainingPercent !== null);
+        const lowest = activePctBuckets.length
+          ? activePctBuckets.reduce((a, b) => (b.remainingPercent < a.remainingPercent ? b : a))
+          : null;
+
+        const withReset = (snap.buckets || []).filter((b) => !b.disabled && b.resetTime && Date.parse(b.resetTime) > Date.now());
+        const nextReset = withReset.length
+          ? withReset.reduce((a, b) => (Date.parse(b.resetTime) < Date.parse(a.resetTime) ? b : a))
+          : null;
+
+        const fastestBurn = activePctBuckets
+          .filter((b) => b.burnRatePctPerHour !== null)
+          .sort((a, b) => b.burnRatePctPerHour - a.burnRatePctPerHour)[0] || null;
+
+        const act = snap.activity || { invocations: 0, toolCalls: 0, sessionsCount: 0 };
+
+        el.innerHTML = `
+          <div class="kpi">
+            <div class="kpi-label">最低剩餘配額</div>
+            <div class="kpi-val" style="color:${lowest ? progressColor(lowest) : "var(--text)"}">
+              ${lowest ? `${lowest.remainingPercent}%` : "—"}
+            </div>
+            <div class="kpi-sub">${lowest ? `${esc(lowest.group)} · ${esc(lowest.windowLabel)}` : "尚無配額快照"}</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">最近重設倒數</div>
+            <div class="kpi-val">${nextReset ? formatCountdown(nextReset.resetTime) : "—"}</div>
+            <div class="kpi-sub">${nextReset ? `${esc(nextReset.group)} (${formatLocalTime(nextReset.resetTime)})` : "無進行中重設視窗"}</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">最高消耗速率</div>
+            <div class="kpi-val">${fastestBurn ? `${fastestBurn.burnRatePctPerHour}%/h` : "—"}</div>
+            <div class="kpi-sub">${fastestBurn ? `${esc(fastestBurn.group)} · ${esc(fastestBurn.prognosisLabel)}` : "累積 2 筆以上快照計算"}</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">模型呼叫（${esc(snap.range)}）</div>
+            <div class="kpi-val">${act.invocations}</div>
+            <div class="kpi-sub">${act.sessionsCount} 個對話 · ${act.toolCalls} 次工具呼叫</div>
+          </div>
+        `;
+      }
+
+      function renderBuckets(snap) {
+        const container = document.getElementById("buckets-container");
+        if (!snap || !snap.buckets || snap.buckets.length === 0) {
+          container.innerHTML = `
+            <div class="card empty">
+              <h3>尚無 Antigravity 配額快照</h3>
+              <p>點擊上方「立即更新」透過本機 <code>agy usage --json</code> 取得即時配額；或點選「範例預覽」搶先體驗完整歷史圖表與消耗速率預測。</p>
+              <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+                <button type="button" class="btn primary" id="empty-refresh">立即取得配額</button>
+                <button type="button" class="btn" id="empty-demo">開啟範例預覽</button>
+              </div>
+            </div>
+          `;
+          const er = document.getElementById("empty-refresh");
+          if (er) er.onclick = () => triggerRefresh(true);
+          const ed = document.getElementById("empty-demo");
+          if (ed) ed.onclick = () => { state.demoMode = true; state.snapshot = generateDemoSnapshot(state.range); renderAll(); };
+          return;
+        }
+
+        container.innerHTML = `<div class="bucket-grid">${snap.buckets
+          .map((b) => {
+            const pct = b.remainingPercent;
+            const fillPct = b.disabled ? 0 : pct !== null ? Math.max(0, Math.min(100, pct)) : 100;
+            const valueDisplay = b.disabled
+              ? "已停用"
+              : pct !== null
+                ? `${pct}%`
+                : b.remainingAmount !== null
+                  ? `${b.remainingAmount} ${esc(b.unit)}`
+                  : "—";
+            const burnText =
+              b.burnRatePctPerHour !== null
+                ? `${b.burnRatePctPerHour}% / hr`
+                : "樣本累積中";
+            const etaText =
+              b.prognosis === "at_risk" && b.projectedExhaustionAt
+                ? `預估 ${formatCountdown(b.projectedExhaustionAt)} 後歸零`
+                : b.projectedRemainingPctAtReset !== null
+                  ? `重設時估餘 ${b.projectedRemainingPctAtReset}%`
+                  : "—";
+
+            return `
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <div class="card-title">${esc(b.group)}</div>
+                    <div class="card-subtitle">${esc(b.windowLabel)}</div>
+                  </div>
+                  <span class="pill ${esc(b.prognosis)}">${esc(b.prognosisLabel)}</span>
+                </div>
+                <div class="meter-row">
+                  <div class="meter-big" style="color:${progressColor(b)}">${valueDisplay}</div>
+                  <div class="meter-meta">
+                    <div>重設倒數：<strong>${formatCountdown(b.resetTime)}</strong></div>
+                    <div>${b.resetTime ? formatLocalTime(b.resetTime) : "未啟用視窗"}</div>
+                  </div>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" style="width:${fillPct}%;background:${progressColor(b)}"></div>
+                </div>
+                <div class="bucket-stats">
+                  <div>消耗速率：<strong>${burnText}</strong></div>
+                  <div>趨勢預測：<strong>${etaText}</strong></div>
+                </div>
+              </div>
+            `;
+          })
+          .join("")}</div>`;
+      }
+
+      function renderQuotaChart(snap) {
+        const wrap = document.getElementById("quota-chart-wrap");
+        const legend = document.getElementById("quota-legend");
+        const tooltip = document.getElementById("quota-tooltip");
+
+        const seriesList = (snap?.buckets || [])
+          .filter((b) => !b.disabled && Array.isArray(b.series) && b.series.some((p) => p.pct !== null))
+          .map((b, idx) => ({
+            id: b.id,
+            label: `${b.group} (${b.windowLabel})`,
+            color: SERIES_HEX[idx % SERIES_HEX.length],
+            points: b.series.filter((p) => p.pct !== null),
+            resetBoundaries: b.resetBoundaries || [],
+            burnRatePctPerHour: b.burnRatePctPerHour,
+            resetTime: b.resetTime,
+            remainingPercent: b.remainingPercent,
+          }));
+
+        legend.innerHTML = seriesList
+          .map(
+            (s) => `
+            <span class="legend-item ${state.hiddenSeries.has(s.id) ? "muted" : ""}" data-series="${esc(s.id)}">
+              <span class="swatch" style="background:${s.color}"></span>
+              ${esc(s.label)}
+            </span>
+          `,
+          )
+          .join("");
+
+        legend.querySelectorAll("[data-series]").forEach((el) => {
+          el.onclick = () => {
+            const id = el.dataset.series;
+            if (state.hiddenSeries.has(id)) state.hiddenSeries.delete(id);
+            else state.hiddenSeries.add(id);
+            renderQuotaChart(snap);
+          };
+        });
+
+        const visible = seriesList.filter((s) => !state.hiddenSeries.has(s.id));
+        const allPoints = visible.flatMap((s) => s.points);
+
+        // Keep tooltip element intact when clearing chart
+        wrap.querySelectorAll("svg, .empty").forEach((n) => n.remove());
+
+        if (allPoints.length === 0) {
+          const emptyDiv = document.createElement("div");
+          emptyDiv.className = "empty";
+          emptyDiv.innerHTML = "<p>此時間區間尚無足夠配額點位可供繪圖。點擊「立即更新」或啟用背景取樣 Sidecar 後即可呈現趨勢線。</p>";
+          wrap.appendChild(emptyDiv);
+          return;
+        }
+
+        const W = 780;
+        const H = 260;
+        const pad = { top: 18, right: 24, bottom: 32, left: 44 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        let minMs = Math.min(...allPoints.map((p) => p.ms));
+        let maxMs = Math.max(...allPoints.map((p) => p.ms));
+        if (maxMs === minMs) {
+          minMs -= 1800_000;
+          maxMs += 1800_000;
+        }
+
+        // Extend slightly forward if prognosis projection exists
+        const futurePadMs = Math.round((maxMs - minMs) * 0.08);
+        const domainMax = maxMs + futurePadMs;
+
+        const xOf = (ms) => pad.left + ((ms - minMs) / (domainMax - minMs)) * plotW;
+        const yOf = (pct) => pad.top + (1 - Math.max(0, Math.min(100, pct)) / 100) * plotH;
+
+        const parts = [];
+        parts.push(`<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="配額歷史曲線圖">`);
+
+        // Gridlines & Y labels
+        for (const tick of [0, 25, 50, 75, 100]) {
+          const y = yOf(tick).toFixed(1);
+          parts.push(`<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="var(--border)" stroke-width="1" />`);
+          parts.push(`<text x="${pad.left - 8}" y="${Number(y) + 4}" text-anchor="end" font-size="11" fill="var(--subtle)">${tick}%</text>`);
+        }
+
+        // X axis ticks (5 evenly spaced)
+        const showDate = (domainMax - minMs) > 20 * 3600e3;
+        for (let i = 0; i <= 4; i++) {
+          const t = minMs + ((domainMax - minMs) * i) / 4;
+          const x = xOf(t).toFixed(1);
+          parts.push(`<text x="${x}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--subtle)">${formatLocalTime(new Date(t).toISOString(), showDate)}</text>`);
+        }
+
+        // Reset vertical markers (declutter if too many)
+        const allResets = Array.from(new Set(visible.flatMap((s) => s.resetBoundaries))).sort((a, b) => a - b);
+        if (allResets.length <= 16) {
+          for (const rms of allResets) {
+            if (rms < minMs || rms > maxMs) continue;
+            const x = xOf(rms).toFixed(1);
+            parts.push(`<line x1="${x}" y1="${pad.top}" x2="${x}" y2="${pad.top + plotH}" stroke="var(--ok)" stroke-opacity="0.55" stroke-dasharray="4 4" stroke-width="1.2" />`);
+          }
+        }
+
+        // Series lines + soft fills + burn-rate projections
+        for (const s of visible) {
+          if (s.points.length === 1) {
+            const p = s.points[0];
+            parts.push(`<circle cx="${xOf(p.ms).toFixed(1)}" cy="${yOf(p.pct).toFixed(1)}" r="4.5" fill="${s.color}" />`);
+            continue;
+          }
+          const d = s.points
+            .map((p, idx) => `${idx === 0 ? "M" : "L"}${xOf(p.ms).toFixed(1)},${yOf(p.pct).toFixed(1)}`)
+            .join(" ");
+          const firstX = xOf(s.points[0].ms).toFixed(1);
+          const lastP = s.points[s.points.length - 1];
+          const lastX = xOf(lastP.ms).toFixed(1);
+          const baseY = yOf(0).toFixed(1);
+
+          parts.push(`<path d="${d} L${lastX},${baseY} L${firstX},${baseY} Z" fill="${s.color}" fill-opacity="0.08" />`);
+          parts.push(`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />`);
+          parts.push(`<circle cx="${lastX}" cy="${yOf(lastP.pct).toFixed(1)}" r="3.6" fill="${s.color}" />`);
+
+          // Short dashed projection into futurePadMs
+          if (s.burnRatePctPerHour && s.burnRatePctPerHour > 0) {
+            const dtHours = futurePadMs / 3600e3;
+            const projPct = Math.max(0, lastP.pct - s.burnRatePctPerHour * dtHours);
+            parts.push(
+              `<line x1="${lastX}" y1="${yOf(lastP.pct).toFixed(1)}" x2="${xOf(lastP.ms + futurePadMs).toFixed(1)}" y2="${yOf(projPct).toFixed(1)}" stroke="${s.color}" stroke-width="1.8" stroke-dasharray="4 4" stroke-opacity="0.75" />`,
+            );
+          }
+        }
+
+        // Crosshair line + interactive overlay
+        parts.push(`<line id="q-crosshair" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + plotH}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3" opacity="0" />`);
+        parts.push(`<rect id="q-hit" x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:crosshair" />`);
+        parts.push(`</svg>`);
+
+        wrap.insertAdjacentHTML("beforeend", parts.join(""));
+
+        const svg = wrap.querySelector("svg");
+        const hit = svg.querySelector("#q-hit");
+        const cross = svg.querySelector("#q-crosshair");
+
+        hit.addEventListener("mousemove", (ev) => {
+          const rect = svg.getBoundingClientRect();
+          const relX = ((ev.clientX - rect.left) / rect.width) * W;
+          const clampedX = Math.max(pad.left, Math.min(W - pad.right, relX));
+          const hoverMs = minMs + ((clampedX - pad.left) / plotW) * (domainMax - minMs);
+
+          cross.setAttribute("x1", clampedX.toFixed(1));
+          cross.setAttribute("x2", clampedX.toFixed(1));
+          cross.setAttribute("opacity", "0.8");
+
+          const rows = [];
+          let nearestMs = hoverMs;
+          for (const s of visible) {
+            let best = s.points[0];
+            let bestDiff = Math.abs(best.ms - hoverMs);
+            for (const p of s.points) {
+              const d = Math.abs(p.ms - hoverMs);
+              if (d < bestDiff) { best = p; bestDiff = d; }
+            }
+            nearestMs = best.ms;
+            rows.push(`
+              <div class="tooltip-row">
+                <span style="display:inline-flex;align-items:center;gap:6px;">
+                  <span class="swatch" style="background:${s.color}"></span>
+                  ${esc(s.label)}
+                </span>
+                <strong>${best.pct}%</strong>
+              </div>
+            `);
+          }
+
+          tooltip.innerHTML = `<div class="tooltip-time">${formatLocalTime(new Date(nearestMs).toISOString(), true)}</div>${rows.join("")}`;
+          tooltip.classList.add("visible");
+
+          const tipW = tooltip.offsetWidth || 190;
+          const wrapRect = wrap.getBoundingClientRect();
+          let leftPx = ev.clientX - wrapRect.left + 14;
+          if (leftPx + tipW > wrapRect.width - 8) leftPx = ev.clientX - wrapRect.left - tipW - 14;
+          tooltip.style.left = `${Math.max(8, leftPx)}px`;
+          tooltip.style.top = `12px`;
+        });
+
+        hit.addEventListener("mouseleave", () => {
+          cross.setAttribute("opacity", "0");
+          tooltip.classList.remove("visible");
+        });
+      }
+
+      function renderActivity(snap) {
+        const act = snap?.activity;
+        const kpiEl = document.getElementById("activity-kpis");
+        const chartWrap = document.getElementById("activity-chart-wrap");
+        const tooltip = document.getElementById("activity-tooltip");
+        const modelsEl = document.getElementById("models-breakdown");
+        const toolsEl = document.getElementById("tools-breakdown");
+        const sessEl = document.getElementById("sessions-table");
+
+        if (!act) return;
+
+        const successRate =
+          act.toolCalls > 0
+            ? `${(((act.toolCalls - act.toolErrors) / act.toolCalls) * 100).toFixed(1)}%`
+            : "—";
+
+        kpiEl.innerHTML = `
+          <div class="kpi"><div class="kpi-label">活躍對話數</div><div class="kpi-val">${act.sessionsCount}</div><div class="kpi-sub">區間：${esc(snap.range)}</div></div>
+          <div class="kpi"><div class="kpi-label">模型呼叫次數</div><div class="kpi-val">${act.invocations}</div><div class="kpi-sub">PostInvocation 累計</div></div>
+          <div class="kpi"><div class="kpi-label">工具呼叫次數</div><div class="kpi-val">${act.toolCalls}</div><div class="kpi-sub">失敗 ${act.toolErrors} 次</div></div>
+          <div class="kpi"><div class="kpi-label">工具成功率</div><div class="kpi-val">${successRate}</div><div class="kpi-sub">事件總數 ${act.totalEvents}</div></div>
+        `;
+
+        // Activity bar chart
+        chartWrap.querySelectorAll("svg, .empty").forEach((n) => n.remove());
+        const tl = act.timeline || [];
+        const maxTotal = Math.max(0, ...tl.map((b) => b.invocations + b.toolCalls));
+
+        if (maxTotal === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          empty.innerHTML = "<p>此區間尚無 Hook 活動紀錄。啟用外掛後，日常對話與工具呼叫會自動累計於此。</p>";
+          chartWrap.appendChild(empty);
+        } else {
+          const W = 780, H = 200, pad = { top: 14, right: 16, bottom: 28, left: 38 };
+          const plotW = W - pad.left - pad.right;
+          const plotH = H - pad.top - pad.bottom;
+          const slotW = plotW / tl.length;
+          const barW = Math.max(6, Math.min(28, slotW * 0.62));
+          const showDate = (tl[tl.length - 1].endMs - tl[0].startMs) > 20 * 3600e3;
+
+          const parts = [`<svg class="chart-svg" viewBox="0 0 ${W} ${H}">`];
+          for (const frac of [0, 0.5, 1]) {
+            const val = Math.round(maxTotal * frac);
+            const y = pad.top + plotH * (1 - frac);
+            parts.push(`<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="var(--border)" />`);
+            parts.push(`<text x="${pad.left - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--subtle)">${val}</text>`);
+          }
+
+          tl.forEach((b, i) => {
+            const cx = pad.left + i * slotW + slotW / 2;
+            const x = cx - barW / 2;
+            const invH = (b.invocations / maxTotal) * plotH;
+            const toolH = (b.toolCalls / maxTotal) * plotH;
+            const yTool = pad.top + plotH - toolH;
+            const yInv = yTool - invH;
+
+            if (toolH > 0) {
+              parts.push(`<rect x="${x.toFixed(1)}" y="${yTool.toFixed(1)}" width="${barW.toFixed(1)}" height="${toolH.toFixed(1)}" rx="2" fill="var(--c2)" opacity="0.85" />`);
+            }
+            if (invH > 0) {
+              parts.push(`<rect x="${x.toFixed(1)}" y="${yInv.toFixed(1)}" width="${barW.toFixed(1)}" height="${invH.toFixed(1)}" rx="2" fill="var(--c1)" />`);
+            }
+            parts.push(`<rect class="a-bar-hit" data-idx="${i}" x="${(pad.left + i * slotW).toFixed(1)}" y="${pad.top}" width="${slotW.toFixed(1)}" height="${plotH}" fill="transparent" />`);
+
+            const labelEvery = Math.max(1, Math.ceil(tl.length / 6));
+            if (i % labelEvery === 0 || i === tl.length - 1) {
+              parts.push(`<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--subtle)">${formatLocalTime(new Date(b.startMs).toISOString(), showDate)}</text>`);
+            }
+          });
+
+          parts.push("</svg>");
+          chartWrap.insertAdjacentHTML("beforeend", parts.join(""));
+
+          chartWrap.querySelectorAll(".a-bar-hit").forEach((rectEl) => {
+            rectEl.addEventListener("mousemove", (ev) => {
+              const b = tl[Number(rectEl.dataset.idx)];
+              tooltip.innerHTML = `
+                <div class="tooltip-time">${formatLocalTime(new Date(b.startMs).toISOString(), true)}</div>
+                <div class="tooltip-row"><span>模型呼叫</span><strong>${b.invocations}</strong></div>
+                <div class="tooltip-row"><span>工具呼叫</span><strong>${b.toolCalls}</strong></div>
+              `;
+              tooltip.classList.add("visible");
+              const wrapRect = chartWrap.getBoundingClientRect();
+              const tipW = tooltip.offsetWidth || 160;
+              let leftPx = ev.clientX - wrapRect.left + 12;
+              if (leftPx + tipW > wrapRect.width - 8) leftPx = ev.clientX - wrapRect.left - tipW - 12;
+              tooltip.style.left = `${Math.max(8, leftPx)}px`;
+              tooltip.style.top = "10px";
+            });
+            rectEl.addEventListener("mouseleave", () => tooltip.classList.remove("visible"));
+          });
+        }
+
+        // Breakdowns
+        renderBarList(modelsEl, act.topModels, "var(--c1)", "尚無模型呼叫紀錄");
+        renderBarList(toolsEl, act.topTools, "var(--c2)", "尚無工具呼叫紀錄");
+
+        // Recent sessions table
+        if (!act.recentSessions || act.recentSessions.length === 0) {
+          sessEl.innerHTML = `<div class="empty"><p>尚無對話紀錄</p></div>`;
+        } else {
+          sessEl.innerHTML = `
+            <table>
+              <thead>
+                <tr>
+                  <th>對話識別碼</th>
+                  <th>主要模型</th>
+                  <th class="num">模型呼叫</th>
+                  <th class="num">工具呼叫</th>
+                  <th class="num">失敗</th>
+                  <th class="num">最後活動</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${act.recentSessions
+                  .map(
+                    (s) => `
+                  <tr>
+                    <td><code>${esc(s.conv)}</code></td>
+                    <td><code>${esc(s.model)}</code></td>
+                    <td class="num">${s.invocations}</td>
+                    <td class="num">${s.toolCalls}</td>
+                    <td class="num" style="color:${s.errors > 0 ? "var(--danger)" : "var(--muted)"}">${s.errors}</td>
+                    <td class="num">${formatLocalTime(s.lastAt, true)}</td>
+                  </tr>
+                `,
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          `;
+        }
+      }
+
+      function renderBarList(el, items, color, emptyText) {
+        if (!items || items.length === 0) {
+          el.innerHTML = `<div style="color:var(--muted);font-size:12.5px;">${emptyText}</div>`;
+          return;
+        }
+        const total = items.reduce((acc, x) => acc + x.count, 0) || 1;
+        const max = items[0].count || 1;
+        el.innerHTML = items
+          .map((item) => {
+            const pct = Math.round((item.count / total) * 100);
+            const width = Math.max(4, Math.round((item.count / max) * 100));
+            return `
+              <div>
+                <div class="bar-item-head">
+                  <span class="bar-item-name" title="${esc(item.name)}">${esc(item.name)}</span>
+                  <span class="bar-item-val">${item.count} (${pct}%)</span>
+                </div>
+                <div class="mini-track"><div class="mini-fill" style="width:${width}%;background:${color}"></div></div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      function renderDiagnostics() {
+        const el = document.getElementById("diag-content");
+        const d = state.diagnostics;
+        if (!d) {
+          el.innerHTML = `<div class="empty"><p>正在執行環境檢查…</p></div>`;
+          return;
+        }
+        const badge = (ok, yesText = "正常", noText = "未就緒") =>
+          `<span class="pill ${ok ? "safe" : "at_risk"}">${ok ? yesText : noText}</span>`;
+
+        el.innerHTML = `
+          <table>
+            <tbody>
+              <tr><th>Node.js 執行環境</th><td><code>${esc(d.nodeVersion)}</code> (${esc(d.platform)})</td></tr>
+              <tr><th>Antigravity CLI (<code>agy</code>)</th><td>${badge(d.agyFound, "已找到", "找不到")} ${d.agyVersion ? `<code>v${esc(d.agyVersion)}</code>` : ""}</td></tr>
+              <tr><th>支援 <code>agy usage --json</code> (v1.5.22+)</th><td>${badge(d.agySupportsDirectUsage, "支援", "舊版／未知")}</td></tr>
+              <tr><th>外掛資料目錄可寫入</th><td>${badge(d.dataDirWritable, "可寫入", "唯讀／不可用")}</td></tr>
+              <tr><th>已累計配額快照</th><td><strong>${d.quotaSamplesCount}</strong> 筆</td></tr>
+              <tr><th>已累計活動事件</th><td><strong>${d.activityEventsCount}</strong> 筆</td></tr>
+              ${d.lastProbeError ? `<tr><th>上次查詢訊息</th><td style="color:var(--warn)">${esc(d.lastProbeError)}</td></tr>` : ""}
+            </tbody>
+          </table>
+        `;
+      }
+
+      // ============================================================
+      // 6. Export Modal & Event Wiring
+      // ============================================================
+      async function openExport(format) {
+        state.exportFormat = format;
+        const modal = document.getElementById("export-modal");
+        const area = document.getElementById("export-textarea");
+        const title = document.getElementById("export-title");
+        modal.classList.add("open");
+        title.textContent = `匯出用量歷史（${format.toUpperCase()} · ${state.range}）`;
+        area.value = "產生中…";
+
+        if (state.demoMode || !state.connectedToHost) {
+          const snap = state.snapshot || generateDemoSnapshot(state.range);
+          if (format === "json") {
+            area.value = JSON.stringify(snap, null, 2);
+          } else {
+            const rows = ["timestamp,bucket_id,group,window,remaining_percent"];
+            for (const b of snap.buckets) {
+              for (const p of b.series) {
+                rows.push(`"${p.ts}","${b.id}","${b.group}","${b.window}","${p.pct}"`);
+              }
+            }
+            area.value = rows.join("\n");
+          }
+          return;
+        }
+
+        try {
+          const data = await callTool("export_usage_data", { format, range: state.range });
+          area.value = data?.content || "(目前尚無可匯出的資料)";
+        } catch (err) {
+          area.value = `匯出失敗：${err.message}`;
+        }
+      }
+
+      function switchTab(tabName) {
+        state.tab = tabName;
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.tab === tabName);
+        });
+        document.querySelectorAll(".tab-panel").forEach((p) => {
+          p.classList.toggle("hidden", p.id !== `tab-${tabName}`);
+        });
+        if (tabName === "diagnostics") {
+          loadDiagnostics();
+        }
+      }
+
+      document.querySelectorAll("[data-range]").forEach((btn) => {
+        btn.addEventListener("click", () => loadHistory(btn.dataset.range));
+      });
+      document.querySelectorAll("[data-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+      document.getElementById("btn-refresh").addEventListener("click", () => triggerRefresh(true));
+      document.getElementById("btn-run-diag").addEventListener("click", () => loadDiagnostics());
+      document.getElementById("btn-demo").addEventListener("click", () => {
+        state.demoMode = !state.demoMode;
+        if (state.demoMode) {
+          state.snapshot = generateDemoSnapshot(state.range);
+          setStatus("warn", "範例預覽模式");
+          renderAll();
+        } else {
+          setStatus("ok", "已切回真實資料");
+          loadHistory(state.range);
+        }
+      });
+      document.getElementById("btn-autorefresh").addEventListener("click", () => {
+        state.autoRefresh = !state.autoRefresh;
+        if (state.autoRefreshTimer) clearInterval(state.autoRefreshTimer);
+        if (state.autoRefresh) {
+          state.autoRefreshTimer = setInterval(() => triggerRefresh(true), 5 * 60_000);
+        }
+        renderAll();
+      });
+      document.getElementById("btn-export").addEventListener("click", () => openExport(state.exportFormat));
+      document.getElementById("btn-export-csv").addEventListener("click", () => openExport("csv"));
+      document.getElementById("btn-export-json").addEventListener("click", () => openExport("json"));
+      document.getElementById("btn-close-export").addEventListener("click", () => {
+        document.getElementById("export-modal").classList.remove("open");
+      });
+      document.getElementById("btn-copy-export").addEventListener("click", async () => {
+        const area = document.getElementById("export-textarea");
+        area.select();
+        try {
+          await navigator.clipboard.writeText(area.value);
+          document.getElementById("btn-copy-export").textContent = "已複製！";
+          setTimeout(() => { document.getElementById("btn-copy-export").textContent = "複製內容"; }, 1600);
+        } catch {
+          document.execCommand("copy");
+        }
+      });
+
+      // Refresh countdown labels every 30s without querying agy
+      state.countdownTimer = setInterval(() => {
+        if (state.snapshot && state.tab === "quotas") {
+          renderKpis(state.snapshot);
+          renderBuckets(state.snapshot);
+        }
+      }, 30_000);
+
+      initMcpBridge();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "display_name": "Quota Sampler (Every 10m)",
+  "description": "Periodically samples Antigravity model quotas via `agy usage --json` every 10 minutes to build continuous quota history curves.",
+  "builtin": "schedule",
+  "args": [
+    "*/10 * * * *",
+    "node",
+    "../../scripts/sample-quota.mjs"
+  ],
+  "restart_policy": "always"
+}
